@@ -2,17 +2,32 @@ name: publish
 
 on: create
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   publish-npm:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    environment: npm
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v1
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 14
+          node-version: 24.x
           registry-url: https://registry.npmjs.org/
+      - run: npm install -g npm@11
+      - name: check the tag
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - name: Publish beta version to npm
+        if: ${{ contains(github.ref_name, '-') }}
+        run: npm stage publish --tag beta
       - name: Publish to npm
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: npm stage publish
