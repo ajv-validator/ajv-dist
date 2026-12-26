@@ -27,7 +27,7 @@ jobs:
           fi
       - name: Publish beta version to npm
         if: ${{ contains(github.ref_name, '-') }}
-        run: npm stage publish --tag beta
+        run: npm publish --tag beta
       - name: Publish to npm
         if: ${{ !contains(github.ref_name, '-') }}
-        run: npm stage publish
+        run: npm publish
